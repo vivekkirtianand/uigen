@@ -24,7 +24,10 @@ const mockFileSystem = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  (VirtualFileSystem as any).mockImplementation(() => mockFileSystem);
+  // Called with `new`, so this must be a regular function, not an arrow.
+  (VirtualFileSystem as any).mockImplementation(function () {
+    return mockFileSystem;
+  });
   mockFileSystem.getAllFiles.mockReturnValue(new Map());
 });
 
