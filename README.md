@@ -15,6 +15,15 @@ AI-powered React component generator with live preview.
 ANTHROPIC_API_KEY=your-api-key-here
 ```
 
+To use [Ollama Cloud](https://ollama.com/settings/keys) instead, set these. The Ollama key takes precedence if both are present, and the model must support tool calling:
+
+```
+OLLAMA_API_KEY=your-ollama-key-here
+OLLAMA_MODEL=gpt-oss:120b
+```
+
+To run a model locally instead, install [Ollama](https://ollama.com/download), start it with `ollama serve`, and set `OLLAMA_API_KEY=ollama`, `OLLAMA_BASE_URL=http://localhost:11434/v1` and `OLLAMA_MODEL` to a model you have pulled. Use a context window of at least 8192 tokens.
+
 The project will run without an API key. Rather than using a LLM to generate components, static code will be returned instead.
 
 2. Install dependencies and initialize database

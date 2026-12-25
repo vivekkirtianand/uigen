@@ -65,10 +65,10 @@ test("MessageList renders messages with parts", () => {
           type: "tool-invocation",
           toolInvocation: {
             toolCallId: "asdf",
-            args: {},
+            args: { command: "create", path: "/components/Card.jsx" },
             toolName: "str_replace_editor",
             state: "result",
-            result: "Success",
+            result: "File created: /components/Card.jsx",
           },
         },
       ],
@@ -79,7 +79,7 @@ test("MessageList renders messages with parts", () => {
 
   expect(screen.getByText("Creating your component...")).toBeDefined();
   // A completed tool call shows a green dot instead of a spinner
-  const toolCall = screen.getByText("str_replace_editor").parentElement;
+  const toolCall = screen.getByText("Created Card.jsx").parentElement;
   expect(toolCall?.querySelector(".bg-emerald-500")).not.toBeNull();
   expect(toolCall?.querySelector(".animate-spin")).toBeNull();
 });

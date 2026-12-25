@@ -27,7 +27,8 @@ After editing `prisma/schema.prisma`, run `npx prisma migrate dev`. The Prisma c
 
 ## Environment
 
-- `ANTHROPIC_API_KEY` (in `.env`) is optional. Without it, `getLanguageModel()` in `src/lib/provider.ts` returns `MockLanguageModel`, which emits a scripted sequence of tool calls producing canned counter/form/card components. The real model ID is hardcoded in the same function. AI SDK v4 predates current Claude models, so `route.ts` sets `temperature` and `maxTokens` explicitly and strips thinking blocks before saving; recheck these when changing the model.
+- `OLLAMA_API_KEY` (in `.env`) selects Ollama Cloud, called through `@ai-sdk/anthropic` because Ollama implements the Anthropic Messages API. `OLLAMA_MODEL` and `OLLAMA_BASE_URL` override the defaults; the model must support tool calling. It takes precedence over `ANTHROPIC_API_KEY`.
+- `ANTHROPIC_API_KEY` is used when no Ollama key is set. With neither key, `getLanguageModel()` in `src/lib/provider.ts` returns `MockLanguageModel`, which emits a scripted sequence of tool calls producing canned counter/form/card components. The Claude model ID is hardcoded in the same function. AI SDK v4 predates current Claude models, so `route.ts` sets `temperature` and `maxTokens` explicitly and strips thinking blocks before saving; recheck these when changing the model.
 - `JWT_SECRET` falls back to a hardcoded development value in `src/lib/auth.ts`.
 
 ## Architecture
@@ -51,6 +52,7 @@ For serialization, `serialize()` pairs with `deserializeFromNodes()`; `deseriali
 `PreviewFrame` calls `src/lib/transform/jsx-transformer.ts` whenever files change. Each JS/TS file is compiled in the browser with Babel standalone and turned into a blob URL, and an import map ties them together:
 
 - Local files are registered under many specifier variants (with and without extension, leading slash, and the `@/` alias). Inside generated code, `@/` means the virtual root `/`, unlike in this repo, where it means `src/`.
+- Relative imports are rewritten to the `@/` form, because blob modules can't resolve them.
 - Third-party packages resolve to `https://esm.sh/<package>`, and Tailwind loads from its CDN, so previews need network access.
 - Missing local imports get an empty placeholder component; syntax errors are rendered in the iframe instead of the app.
 

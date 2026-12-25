@@ -1,4 +1,4 @@
-import { anthropic } from "@ai-sdk/anthropic";
+import { anthropic, createAnthropic } from "@ai-sdk/anthropic";
 import {
   LanguageModelV1,
   LanguageModelV1StreamPart,
@@ -504,11 +504,24 @@ export default function App() {
   }
 }
 
-export function getLanguageModel() {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+const OLLAMA_CLOUD_URL = "https://ollama.com/v1";
+const DEFAULT_OLLAMA_MODEL = "gpt-oss:120b";
 
-  if (!apiKey || apiKey.trim() === "") {
-    console.log("No ANTHROPIC_API_KEY found, using mock provider");
+/** Picks Ollama if OLLAMA_API_KEY is set, then Anthropic, then the mock. */
+export function getLanguageModel(): LanguageModelV1 {
+  const ollamaKey = process.env.OLLAMA_API_KEY?.trim();
+
+  if (ollamaKey) {
+    // Ollama implements the Anthropic Messages API, so the same SDK works.
+    const ollama = createAnthropic({
+      baseURL: process.env.OLLAMA_BASE_URL?.trim() || OLLAMA_CLOUD_URL,
+      apiKey: ollamaKey,
+    });
+    return ollama(process.env.OLLAMA_MODEL?.trim() || DEFAULT_OLLAMA_MODEL);
+  }
+
+  if (!process.env.ANTHROPIC_API_KEY?.trim()) {
+    console.log("No OLLAMA_API_KEY or ANTHROPIC_API_KEY found, using mock provider");
     return new MockLanguageModel("mock-claude-3-5-sonnet");
   }
 

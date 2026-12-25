@@ -19,6 +19,29 @@ export { ${componentName} };
 `;
 }
 
+// Files run as blob: modules, which relative imports can't resolve against, so
+// rewrite "./x" and "../x" to the "@/" form that the import map provides.
+function toAliasPath(fromFile: string, specifier: string): string {
+  const fromDir = fromFile.substring(0, fromFile.lastIndexOf("/"));
+  return "@" + resolveRelativePath(fromDir, specifier);
+}
+
+function rewriteRelativeImports(filename: string) {
+  const rewrite = (path: any) => {
+    const source = path.node.source;
+    if (source?.value.startsWith(".")) {
+      source.value = toAliasPath(filename, source.value);
+      source.extra = undefined;
+    }
+  };
+  return {
+    visitor: {
+      ImportDeclaration: rewrite,
+      ExportNamedDeclaration: rewrite,
+      ExportAllDeclaration: rewrite,
+    },
+  };
+}
 
 export function transformJSX(
   code: string,
@@ -59,7 +82,7 @@ export function transformJSX(
         ["react", { runtime: "automatic" }],
         ...(isTypeScript ? ["typescript"] : []),
       ],
-      plugins: [],
+      plugins: [() => rewriteRelativeImports(filename)],
     });
 
     return {
@@ -145,6 +168,9 @@ export function createImportMap(files: Map<string, string>): ImportMapResult {
           } else {
             // Add local imports to be processed later
             allImports.add(imp);
+            if (imp.startsWith(".")) {
+              allImports.add(toAliasPath(path, imp));
+            }
           }
         });
       }
@@ -251,7 +277,7 @@ export function createImportMap(files: Map<string, string>): ImportMapResult {
       // Extract component name from path
       const match = importPath.match(/\/([^\/]+)$/);
       const componentName = match
-        ? match[1]
+        ? match[1].replace(/\.(jsx?|tsx?)$/, "")
         : importPath.replace(/[^a-zA-Z0-9]/g, "");
 
       // Create placeholder module

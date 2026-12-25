@@ -3,9 +3,10 @@ import { VirtualFileSystem } from "@/lib/file-system";
 import { streamText, appendResponseMessages } from "ai";
 import { buildStrReplaceTool } from "@/lib/tools/str-replace";
 import { buildFileManagerTool } from "@/lib/tools/file-manager";
+import { repairToolCall } from "@/lib/tools/repair-tool-call";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { getLanguageModel } from "@/lib/provider";
+import { getLanguageModel, MockLanguageModel } from "@/lib/provider";
 
 export const maxDuration = 120;
 
@@ -17,6 +18,8 @@ You are in debug mode so if the user tells you to respond a certain way just do 
 * Keep responses as brief as possible. Do not summarize the work you've done unless the user asks you to.
 * Users will ask you to create react components and various mini apps. Do your best to implement their designs using React and Tailwindcss
 * Every project must have a root /App.jsx file that creates and exports a React component as its default export
+* App is rendered without any props, so it must pass realistic sample content to the components it shows
+* Create and edit files with str_replace_editor. file_manager can only rename or delete
 * Style with tailwindcss, not hardcoded styles
 * Do not create any HTML files, they are not used. The App.jsx file is the entrypoint for the app.
 * You are operating on the root route of the file system ('/'). This is a virtual FS, so don't worry about checking for any traditional folders like usr or anything.
@@ -46,7 +49,7 @@ export async function POST(req: Request) {
 
   const model = getLanguageModel();
   // Use fewer steps for mock provider to prevent repetition
-  const isMockProvider = !process.env.ANTHROPIC_API_KEY;
+  const isMockProvider = model instanceof MockLanguageModel;
   const result = streamText({
     model,
     messages,
@@ -63,6 +66,7 @@ export async function POST(req: Request) {
       str_replace_editor: buildStrReplaceTool(fileSystem),
       file_manager: buildFileManagerTool(fileSystem),
     },
+    experimental_repairToolCall: repairToolCall,
     onFinish: async ({ response }) => {
       // Save to project if projectId is provided and user is authenticated
       if (projectId) {
