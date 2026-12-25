@@ -54,10 +54,10 @@ export async function POST(req: Request) {
     model,
     messages,
     maxSteps: isMockProvider ? 4 : 40,
-    // The AI SDK defaults to temperature 0, which Claude Sonnet 5.6 rejects.
+    // The AI SDK defaults to temperature 0, which Claude Haiku 5.5 rejects.
     // 1 is the API default and the only value it accepts.
     temperature: 1,
-    // Thinking is always on and counts toward this limit (SDK default: 4096).
+    // Thinking is on by default and counts toward this limit (SDK default: 4096).
     maxTokens: 32_000,
     onError: (err: any) => {
       console.error(err);
